@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORDERTHO • Kitchen & Loader Panel</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f4f6f9; color: #111827; }
+    header {
+      background: #0f172a; color: #fff; padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .badge {
+      background: #1e293b; padding: 6px 12px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .container { max-width: 720px; margin: 14px auto; padding: 0 12px 32px; }
+    .card {
+      background: #fff; border-radius: 12px; padding: 16px;
+      margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    button {
+      border: none; border-radius: 8px; padding: 9px 12px;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .btn-orange { background: #ea580c; color: #fff; }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-soft { background: #e2e8f0; color: #0f172a; }
+    .order-item { border-top: 1px solid #e5e7eb; padding: 12px 0; }
+    .order-item:first-child { border-top: none; }
+    .meta { font-size: 12px; color: #4b5563; margin-top: 4px; }
+    .status { font-weight: 800; color: #0f172a; }
+    .msg { font-size: 12px; color: #15803d; margin-top: 8px; min-height: 16px; }
+    .nav-row { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    .nav-link { font-size: 13px; font-weight: 700; color: #ea580c; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div style="font-weight:700;font-size:16px;">ORDERTHO • Kitchen & Loader</div>
+      <div style="font-size:12px;color:#cbd5e1;">Prep & Packing Queue</div>
+    </div>
+    <div id="connStatus" class="badge">Connecting...</div>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:8px;">Station Controls</div>
+      <div class="row">
+        <button id="syncBtn" class="btn-dark">Sync Now</button>
+        <button id="stationKhataBtn" class="btn-soft">+ Station Khata Entry (₹100)</button>
+      </div>
+      <div id="actionMsg" class="msg"></div>
+      <div class="nav-row">
+        <a href="./index.html" class="nav-link">← Customer App</a>
+        <a href="./delivery.html" class="nav-link">Delivery Partner Panel →</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:800;font-size:18px;margin-bottom:6px;">Kitchen & Packing Queue</div>
+      <div id="ordersList" class="meta">Loading orders...</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { OrderthoCloudBridge } from "./ordertho-cloud-bridge.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBSIQY-FBI9A858R6ANHIr4q_mF_g-37_u2U5o",
+      authDomain: "ordertho-platform.firebaseapp.com",
+      projectId: "ordertho-platform",
+      storageBucket: "ordertho-platform.firebasestorage.app",
+      messagingSenderId: "418362664910",
+      appId: "1:418362664910:web:24f37d2d8fd25a48cc6d9f",
+      measurementId: "G-VM7YJE884K"
+    };
+
+    const statusEl = document.getElementById("connStatus");
+    const ordersEl = document.getElementById("ordersList");
+    const msgEl = document.getElementById("actionMsg");
+
+    const bridge = new OrderthoCloudBridge(firebaseConfig, {
+      onStatusChange: (st) => {
+        statusEl.textContent = st;
+      }
+    });
+
+    const setMsg = (t) => { msgEl.textContent = t; };
+
+    document.getElementById("syncBtn").addEventListener("click", async () => {
+      setMsg("Syncing...");
+      const res = await bridge.syncNow(["orders", "khataEntries"]);
+      setMsg(res.ok ? "Synced with Firestore." : "Local Fallback mode.");
+    });
+
+    document.getElementById("stationKhataBtn").addEventListener("click", async () => {
+      const entry = await bridge.appendLedgerEntry({
+        riderId: "KITCHEN-HUB",
+        amountInr: 100,
+        entryType: "KITCHEN_PACKING",
+        note: "Kitchen & loader station entry"
+      });
+      setMsg(`Khata entry ${entry.id} (₹100) saved.`);
+    });
+
+    window.setKitchenStage = async (orderId, nextStage) => {
+      await bridge.updateOrderStatusWithGate(orderId, nextStage, { kitchenUpdatedBy: "KITCHEN-HUB" });
+      setMsg(`${orderId} → ${nextStage}`);
+    };
+
+    bridge.watchCollection("orders", (orders) => {
+      if (!Array.isArray(orders) || orders.length === 0) {
+        ordersEl.textContent = "No orders found.";
+        return;
+      }
+      ordersEl.innerHTML = orders.map((o) => {
+        const oid = o.id || "ORDER";
+        const st = o.status || "PREPARING";
+        return `
+          <div class="order-item">
+            <div><strong>${oid}</strong> — <span class="status">${st}</span></div>
+            <div class="meta">${o.note || o.customerName || "ORDERTHO Customer Order"}</div>
+            <div class="row" style="margin-top:8px;">
+              <button class="btn-soft" onclick="setKitchenStage('${oid}', 'PREPARING')">PREPARING</button>
+              <button class="btn-orange" onclick="setKitchenStage('${oid}', 'PACKING')">PACKING</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    });
+  </script>
+</body>
+</html>
