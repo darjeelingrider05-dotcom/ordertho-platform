@@ -38,11 +38,12 @@
       border-radius: 999px;
       font-size: 12px;
       font-weight: 700;
+      white-space: nowrap;
     }
     .wrap {
       max-width: 680px;
       margin: 14px auto;
-      padding: 0 12px;
+      padding: 0 12px 36px;
     }
     .card {
       background: var(--surface);
@@ -50,113 +51,230 @@
       border-radius: 14px;
       padding: 14px;
       margin-bottom: 12px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
     }
-    .btn {
-      background: var(--brand);
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-weight: 700;
-      cursor: pointer;
+    .title {
+      font-size: 16px;
+      font-weight: 800;
+      margin: 0 0 10px;
     }
-    .btn-royal {
-      background: var(--royal);
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .row {
       display: flex;
-      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
       align-items: center;
+    }
+    input {
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--ink);
+      flex: 1;
+      min-width: 140px;
+    }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-brand { background: var(--brand); color: #fff; }
+    .btn-dark { background: var(--royal); color: #fff; }
+    .btn-soft { background: #e2e8f0; color: var(--ink); }
+    .msg {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--green);
+      min-height: 16px;
+      margin-top: 6px;
+    }
+    .order-box {
+      border-top: 1px solid var(--line);
+      padding: 10px 0;
+    }
+    .order-box:first-child { border-top: none; }
+    .meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .nav-links {
+      display: flex;
       gap: 10px;
       flex-wrap: wrap;
+      margin-top: 8px;
     }
-    .mono { font-family: ui-monospace, monospace; font-size: 12px; }
+    .nav-links a {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--brand);
+      text-decoration: none;
+    }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div>
-      <strong>ORDERTHO</strong> • Customer SuperApp
+      <div style="font-weight:800;font-size:16px;">ORDERTHO • Customer SuperApp</div>
+      <div style="font-size:11px;color:#cbd5e1;">Hyperlocal Orders & Live Sync</div>
     </div>
-    <span id="cloudStatus" class="badge">Connecting...</span>
+    <div id="connStatus" class="badge">Connecting...</div>
   </header>
 
   <main class="wrap">
-    <div class="card">
-      <div class="row">
-        <div>
-          <h3 style="margin:0 0 4px;">Bengaluru Hyperlocal Hub</h3>
-          <div style="color:var(--muted); font-size:12.5px;">
-            Project: <span class="mono">ordertho-platform</span>
-          </div>
+    <section class="card">
+      <h2 class="title">Place Real Order</h2>
+      <div class="col">
+        <input id="custName" type="text" placeholder="Customer Name (e.g. Rajesh Kumar)" />
+        <div class="row">
+          <input id="custPhone" type="tel" placeholder="Phone Number (e.g. 9876543210)" />
+          <input id="custArea" type="text" placeholder="Area (e.g. Kothanur / HSR Layout)" />
         </div>
-        <button class="btn" onclick="placeDemoOrder()">+ Test Order</button>
+        <div class="row">
+          <input id="custZone" type="text" value="BLR-NORTH-01" placeholder="Zone ID" />
+          <input id="itemName" type="text" placeholder="Item Name (e.g. Masala Dosa)" />
+        </div>
+        <div class="row">
+          <input id="itemQty" type="number" min="1" value="1" placeholder="Qty" style="max-width:95px;" />
+          <input id="itemPrice" type="number" min="1" value="120" placeholder="Price ₹" style="max-width:120px;" />
+          <input id="orderNote" type="text" placeholder="Cooking / Delivery Note" />
+        </div>
+        <div class="row" style="margin-top:4px;">
+          <button id="placeOrderBtn" type="button" class="btn btn-brand">Place Order</button>
+          <button id="syncOrdersBtn" type="button" class="btn btn-soft">Sync Orders</button>
+        </div>
+        <div id="orderMsg" class="msg"></div>
       </div>
-    </div>
 
-    <div class="card">
-      <div class="row" style="margin-bottom:8px;">
-        <strong>Live Orders</strong>
-        <button class="btn btn-royal" onclick="testLedgerEntry()">+ Test Khata Entry</button>
+      <div class="nav-links">
+        <a href="./restaurant.html">Restaurant</a>
+        <a href="./kitchen.html">Kitchen</a>
+        <a href="./delivery.html">Delivery</a>
+        <a href="./are-manager.html">Area Manager</a>
+        <a href="./admin.html">Admin</a>
       </div>
-      <div id="ordersList" style="font-size:13px; color:var(--muted);">Loading orders...</div>
-    </div>
+    </section>
+
+    <section class="card">
+      <h2 class="title">Live Orders Feed</h2>
+      <div id="ordersFeed" class="meta">Loading orders...</div>
+    </section>
   </main>
 
   <script type="module">
     import { OrderthoCloudBridge } from "./ordertho-cloud-bridge.js";
 
     const firebaseConfig = {
-      apiKey: "AIzaSyB5IQY-FBI9A858R6ANHIr4qQ6a3RGBvXU",
+      apiKey: "AIzaSyBSIQY-FBI9A858R6ANHIr4q_mF_g-37_u2U5o",
       authDomain: "ordertho-platform.firebaseapp.com",
       projectId: "ordertho-platform",
       storageBucket: "ordertho-platform.firebasestorage.app",
       messagingSenderId: "418362664910",
-      appId: "1:418362664910:web:7d2523948d9b6e70cd6d9f",
-      measurementId: "G-V8FPTZ9WDD"
+      appId: "1:418362664910:web:24f37d2d8fd25a48cc6d9f",
+      measurementId: "G-VM7YJE884K"
     };
 
+    const statusEl = document.getElementById("connStatus");
+    const feedEl = document.getElementById("ordersFeed");
+    const msgEl = document.getElementById("orderMsg");
+
     const bridge = new OrderthoCloudBridge(firebaseConfig, {
-      onStatusChange: (status) => {
-        const el = document.getElementById("cloudStatus");
-        if (el) el.textContent = status;
+      onStatusChange: (st) => {
+        statusEl.textContent = st;
       }
+    });
+
+    const setMsg = (t) => { msgEl.textContent = t; };
+
+    document.getElementById("placeOrderBtn").addEventListener("click", async () => {
+      const customerName = (document.getElementById("custName").value || "").trim();
+      const customerPhone = (document.getElementById("custPhone").value || "").trim();
+      const deliveryArea = (document.getElementById("custArea").value || "").trim();
+      const zoneId = (document.getElementById("custZone").value || "BLR-NORTH-01").trim();
+      const itemName = (document.getElementById("itemName").value || "").trim();
+      const qty = Math.max(1, Number(document.getElementById("itemQty").value || 1));
+      const priceInr = Math.max(1, Number(document.getElementById("itemPrice").value || 0));
+      const extraNote = (document.getElementById("orderNote").value || "").trim();
+
+      if (!customerName || !itemName) {
+        setMsg("Customer Name aur Item Name dono bharna zaroori hai.");
+        return;
+      }
+
+      const totalAmountInr = qty * priceInr;
+      const orderId = `ORD-${Math.floor(100000 + Math.random() * 900000)}`;
+      const items = [{ name: itemName, qty, priceInr }];
+      const summary = `${qty}x ${itemName} (₹${totalAmountInr}) • ${customerName}${deliveryArea ? " • " + deliveryArea : ""}${extraNote ? " • " + extraNote : ""}`;
+
+      const orderPayload = {
+        id: orderId,
+        customerName,
+        customerPhone,
+        deliveryArea,
+        zoneId,
+        items,
+        totalAmountInr,
+        note: summary,
+        status: "PREPARING",
+        createdAt: new Date().toISOString()
+      };
+
+      if (typeof bridge.upsertOrder === "function") {
+        await bridge.upsertOrder(orderPayload);
+      } else if (typeof bridge.updateOrderStatusWithGate === "function") {
+        await bridge.updateOrderStatusWithGate(orderId, "PREPARING", orderPayload);
+      }
+
+      setMsg(`Order ${orderId} (₹${totalAmountInr}) placed & synced!`);
+      document.getElementById("itemName").value = "";
+      document.getElementById("orderNote").value = "";
+    });
+
+    document.getElementById("syncOrdersBtn").addEventListener("click", async () => {
+      setMsg("Syncing...");
+      const res = await bridge.syncNow(["orders"]);
+      setMsg(res.ok ? "Orders synced with Firestore." : "Local Fallback mode.");
     });
 
     bridge.watchCollection("orders", (orders) => {
-      const box = document.getElementById("ordersList");
-      if (!box) return;
-      if (!orders.length) {
-        box.innerHTML = "Abhi koi order nahi hai. '+ Test Order' dabakar check karein.";
+      const list = Array.isArray(orders) ? orders : [];
+      if (list.length === 0) {
+        feedEl.textContent = "No orders yet.";
         return;
       }
-      box.innerHTML = orders
-        .map(
-          (o) =>
-            `<div style="padding:8px 0; border-top:1px solid #e2e8f0;">
-              <strong>${o.id}</strong> — Status: <b>${o.status || "PLACED"}</b>
-              <div class="mono" style="color:#64748b;">${o.note || "ORDERTHO Customer Order"}</div>
-            </div>`
-        )
-        .join("");
+
+      feedEl.innerHTML = list.map((o) => {
+        const oid = o.id || "ORDER";
+        const st = o.status || "PREPARING";
+        const itemsText = Array.isArray(o.items) && o.items.length
+          ? o.items.map((it) => `${it.qty || 1}x ${it.name}`).join(", ")
+          : "";
+        const amtText = typeof o.totalAmountInr === "number" && o.totalAmountInr > 0
+          ? ` • ₹${o.totalAmountInr}`
+          : "";
+        const custText = o.customerName
+          ? `${o.customerName}${o.customerPhone ? ` (${o.customerPhone})` : ""}`
+          : "";
+        const areaText = o.deliveryArea || o.zoneId || "";
+
+        return `
+          <div class="order-box">
+            <div><strong>${oid}</strong> — <strong>${st}</strong>${amtText}</div>
+            <div class="meta">${itemsText || o.note || "ORDERTHO Order"}</div>
+            <div class="meta">${[custText, areaText].filter(Boolean).join(" • ")}</div>
+          </div>
+        `;
+      }).join("");
     });
-
-    window.placeDemoOrder = async () => {
-      const orderId = "ORD-" + Date.now().toString().slice(-6);
-      await bridge.upsertDoc("orders", orderId, {
-        status: "PREPARING",
-        note: "Test order from Customer SuperApp",
-        items: [{ code: "ITM-101", name: "Sample Item", status: "done" }]
-      });
-    };
-
-    window.testLedgerEntry = async () => {
-      await bridge.appendLedgerEntry("khataEntries", {
-        title: "Customer Khata Test",
-        amount: 150,
-        type: "CREDIT"
-      });
-    };
   </script>
 </body>
 </html>
