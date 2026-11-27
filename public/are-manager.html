@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORDERTHO • Area Manager Panel</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f4f6f9; color: #111827; }
+    header {
+      background: #0f172a; color: #fff; padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .badge {
+      background: #1e293b; padding: 6px 12px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .container { max-width: 720px; margin: 14px auto; padding: 0 12px 32px; }
+    .card {
+      background: #fff; border-radius: 12px; padding: 16px;
+      margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .grid-3 {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
+    }
+    .stat-box {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
+      padding: 10px; text-align: center;
+    }
+    .stat-num { font-size: 20px; font-weight: 800; color: #0f172a; }
+    .stat-lbl { font-size: 11px; color: #475569; margin-top: 2px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input {
+      padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 14px; flex: 1; min-width: 140px;
+    }
+    button {
+      border: none; border-radius: 8px; padding: 9px 12px;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .btn-orange { background: #ea580c; color: #fff; }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-soft { background: #e2e8f0; color: #0f172a; }
+    .list-item { border-top: 1px solid #e5e7eb; padding: 10px 0; }
+    .list-item:first-child { border-top: none; }
+    .meta { font-size: 12px; color: #4b5563; margin-top: 3px; }
+    .status { font-weight: 800; color: #0f172a; }
+    .msg { font-size: 12px; color: #15803d; margin-top: 8px; min-height: 16px; }
+    .nav-row { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    .nav-link { font-size: 13px; font-weight: 700; color: #ea580c; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div style="font-weight:700;font-size:16px;">ORDERTHO • Area Manager</div>
+      <div style="font-size:12px;color:#cbd5e1;">Bengaluru Zone Operations</div>
+    </div>
+    <div id="connStatus" class="badge">Connecting...</div>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <div class="row">
+        <input id="zoneInput" type="text" placeholder="Zone Code (e.g. BLR-NORTH-01)" value="BLR-NORTH-01" />
+        <button id="saveZoneBtn" class="btn-soft">Set Zone</button>
+        <button id="syncBtn" class="btn-dark">Sync Now</button>
+      </div>
+
+      <div class="grid-3">
+        <div class="stat-box">
+          <div id="totalOrdersCount" class="stat-num">0</div>
+          <div class="stat-lbl">Total Orders</div>
+        </div>
+        <div class="stat-box">
+          <div id="activeOrdersCount" class="stat-num">0</div>
+          <div class="stat-lbl">In Progress</div>
+        </div>
+        <div class="stat-box">
+          <div id="khataTotalInr" class="stat-num">₹0</div>
+          <div class="stat-lbl">Khata Total</div>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:12px;">
+        <button id="auditKhataBtn" class="btn-orange">+ Zone Audit Entry (₹50)</button>
+      </div>
+      <div id="actionMsg" class="msg"></div>
+
+      <div class="nav-row">
+        <a href="./index.html" class="nav-link">← Customer App</a>
+        <a href="./restaurant.html" class="nav-link">Restaurant Partner →</a>
+        <a href="./kitchen.html" class="nav-link">Kitchen →</a>
+        <a href="./delivery.html" class="nav-link">Delivery →</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:800;font-size:17px;margin-bottom:6px;">Zone Orders Monitor</div>
+      <div id="ordersList" class="meta">Loading orders...</div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:800;font-size:17px;margin-bottom:6px;">Recent Khata Ledger</div>
+      <div id="khataList" class="meta">Loading khata entries...</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { OrderthoCloudBridge } from "./ordertho-cloud-bridge.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBSIQY-FBI9A858R6ANHIr4q_mF_g-37_u2U5o",
+      authDomain: "ordertho-platform.firebaseapp.com",
+      projectId: "ordertho-platform",
+      storageBucket: "ordertho-platform.firebasestorage.app",
+      messagingSenderId: "418362664910",
+      appId: "1:418362664910:web:24f37d2d8fd25a48cc6d9f",
+      measurementId: "G-VM7YJE884K"
+    };
+
+    const statusEl = document.getElementById("connStatus");
+    const ordersEl = document.getElementById("ordersList");
+    const khataEl = document.getElementById("khataList");
+    const msgEl = document.getElementById("actionMsg");
+    const zoneInput = document.getElementById("zoneInput");
+    const totalOrdersEl = document.getElementById("totalOrdersCount");
+    const activeOrdersEl = document.getElementById("activeOrdersCount");
+    const khataTotalEl = document.getElementById("khataTotalInr");
+
+    const savedZone = localStorage.getItem("ordertho_active_zone");
+    if (savedZone) zoneInput.value = savedZone;
+
+    const bridge = new OrderthoCloudBridge(firebaseConfig, {
+      onStatusChange: (st) => {
+        statusEl.textContent = st;
+      }
+    });
+
+    const setMsg = (t) => { msgEl.textContent = t; };
+    const getZone = () => (zoneInput.value || "BLR-NORTH-01").trim();
+
+    document.getElementById("saveZoneBtn").addEventListener("click", () => {
+      localStorage.setItem("ordertho_active_zone", getZone());
+      setMsg(`Active zone set to ${getZone()}`);
+    });
+
+    document.getElementById("syncBtn").addEventListener("click", async () => {
+      setMsg("Syncing...");
+      const res = await bridge.syncNow(["orders", "khataEntries"]);
+      setMsg(res.ok ? "Synced with Firestore." : "Local Fallback mode.");
+    });
+
+    document.getElementById("auditKhataBtn").addEventListener("click", async () => {
+      const entry = await bridge.appendLedgerEntry({
+        riderId: getZone(),
+        amountInr: 50,
+        entryType: "AREA_MANAGER_AUDIT",
+        note: `Zone check by Area Manager (${getZone()})`
+      });
+      setMsg(`Audit entry ${entry.id} (₹50) saved.`);
+    });
+
+    window.managerSetStage = async (orderId, nextStage) => {
+      await bridge.updateOrderStatusWithGate(orderId, nextStage, {
+        areaManagerZone: getZone()
+      });
+      setMsg(`${orderId} → ${nextStage}`);
+    };
+
+    bridge.watchCollection("orders", (orders) => {
+      const list = Array.isArray(orders) ? orders : [];
+      totalOrdersEl.textContent = String(list.length);
+      const inProgress = list.filter((o) => !["DELIVERED", "HANDED_OFF"].includes(String(o.status || "").toUpperCase()));
+      activeOrdersEl.textContent = String(inProgress.length);
+
+      if (list.length === 0) {
+        ordersEl.textContent = "No orders found.";
+        return;
+      }
+
+      ordersEl.innerHTML = list.map((o) => {
+        const oid = o.id || "ORDER";
+        const st = o.status || "PREPARING";
+        const rInfo = o.riderId ? ` • Rider: ${o.riderId}` : "";
+        return `
+          <div class="list-item">
+            <div><strong>${oid}</strong> — <span class="status">${st}</span></div>
+            <div class="meta">${o.note || o.customerName || "ORDERTHO Customer Order"}${rInfo}</div>
+            <div class="row" style="margin-top:6px;">
+              <button class="btn-soft" onclick="managerSetStage('${oid}', 'PACKING')">PACKING</button>
+              <button class="btn-orange" onclick="managerSetStage('${oid}', 'DISPATCHED')">DISPATCHED</button>
+              <button class="btn-dark" onclick="managerSetStage('${oid}', 'DELIVERED')">DELIVERED</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    });
+
+    bridge.watchCollection("khataEntries", (entries) => {
+      const list = Array.isArray(entries) ? entries : [];
+      const sum = list.reduce((acc, item) => acc + Number(item.amountInr || 0), 0);
+      khataTotalEl.textContent = `₹${sum}`;
+
+      if (list.length === 0) {
+        khataEl.textContent = "No khata entries found.";
+        return;
+      }
+
+      khataEl.innerHTML = list.slice(0, 10).map((k) => `
+        <div class="list-item">
+          <div><strong>${k.id || "KHT"}</strong> — ₹${k.amountInr ?? 0} <span class="meta">(${k.entryType || "ENTRY"})</span></div>
+          <div class="meta">${k.note || ""} ${k.riderId ? "• " + k.riderId : ""}</div>
+        </div>
+      `).join("");
+    });
+  </script>
+</body>
+  </html>
+  
