@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ORDERTHO • Customer SuperApp</title>
+  <style>
+    :root {
+      --bg: #f3f5f9;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --brand: #ff5a1f;
+      --royal: #171e38;
+      --green: #059669;
+      --gold: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    .topbar {
+      background: var(--royal);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      background: rgba(255, 255, 255, 0.14);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .wrap {
+      max-width: 680px;
+      margin: 14px auto;
+      padding: 0 12px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .btn {
+      background: var(--brand);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-royal {
+      background: var(--royal);
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .mono { font-family: ui-monospace, monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <strong>ORDERTHO</strong> • Customer SuperApp
+    </div>
+    <span id="cloudStatus" class="badge">Connecting...</span>
+  </header>
+
+  <main class="wrap">
+    <div class="card">
+      <div class="row">
+        <div>
+          <h3 style="margin:0 0 4px;">Bengaluru Hyperlocal Hub</h3>
+          <div style="color:var(--muted); font-size:12.5px;">
+            Project: <span class="mono">ordertho-platform</span>
+          </div>
+        </div>
+        <button class="btn" onclick="placeDemoOrder()">+ Test Order</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:8px;">
+        <strong>Live Orders</strong>
+        <button class="btn btn-royal" onclick="testLedgerEntry()">+ Test Khata Entry</button>
+      </div>
+      <div id="ordersList" style="font-size:13px; color:var(--muted);">Loading orders...</div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { OrderthoCloudBridge } from "./ordertho-cloud-bridge.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB5IQY-FBI9A858R6ANHIr4qQ6a3RGBvXU",
+      authDomain: "ordertho-platform.firebaseapp.com",
+      projectId: "ordertho-platform",
+      storageBucket: "ordertho-platform.firebasestorage.app",
+      messagingSenderId: "418362664910",
+      appId: "1:418362664910:web:7d2523948d9b6e70cd6d9f",
+      measurementId: "G-V8FPTZ9WDD"
+    };
+
+    const bridge = new OrderthoCloudBridge(firebaseConfig, {
+      onStatusChange: (status) => {
+        const el = document.getElementById("cloudStatus");
+        if (el) el.textContent = status;
+      }
+    });
+
+    bridge.watchCollection("orders", (orders) => {
+      const box = document.getElementById("ordersList");
+      if (!box) return;
+      if (!orders.length) {
+        box.innerHTML = "Abhi koi order nahi hai. '+ Test Order' dabakar check karein.";
+        return;
+      }
+      box.innerHTML = orders
+        .map(
+          (o) =>
+            `<div style="padding:8px 0; border-top:1px solid #e2e8f0;">
+              <strong>${o.id}</strong> — Status: <b>${o.status || "PLACED"}</b>
+              <div class="mono" style="color:#64748b;">${o.note || "ORDERTHO Customer Order"}</div>
+            </div>`
+        )
+        .join("");
+    });
+
+    window.placeDemoOrder = async () => {
+      const orderId = "ORD-" + Date.now().toString().slice(-6);
+      await bridge.upsertDoc("orders", orderId, {
+        status: "PREPARING",
+        note: "Test order from Customer SuperApp",
+        items: [{ code: "ITM-101", name: "Sample Item", status: "done" }]
+      });
+    };
+
+    window.testLedgerEntry = async () => {
+      await bridge.appendLedgerEntry("khataEntries", {
+        title: "Customer Khata Test",
+        amount: 150,
+        type: "CREDIT"
+      });
+    };
+  </script>
+</body>
+</html>
