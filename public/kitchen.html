@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ORDERTHO • Kitchen & Loader Panel</title>
+  <title>ORDERTHO • Kitchen & Loader</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #f4f6f9; color: #111827; }
@@ -28,9 +28,9 @@
     .btn-orange { background: #ea580c; color: #fff; }
     .btn-dark { background: #0f172a; color: #fff; }
     .btn-soft { background: #e2e8f0; color: #0f172a; }
-    .order-item { border-top: 1px solid #e5e7eb; padding: 12px 0; }
-    .order-item:first-child { border-top: none; }
-    .meta { font-size: 12px; color: #4b5563; margin-top: 4px; }
+    .list-item { border-top: 1px solid #e5e7eb; padding: 10px 0; }
+    .list-item:first-child { border-top: none; }
+    .meta { font-size: 12px; color: #4b5563; margin-top: 3px; }
     .status { font-weight: 800; color: #0f172a; }
     .msg { font-size: 12px; color: #15803d; margin-top: 8px; min-height: 16px; }
     .nav-row { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
@@ -48,10 +48,9 @@
 
   <div class="container">
     <div class="card">
-      <div style="font-weight:800;margin-bottom:8px;">Station Controls</div>
       <div class="row">
         <button id="syncBtn" class="btn-dark">Sync Now</button>
-        <button id="stationKhataBtn" class="btn-soft">+ Station Khata Entry (₹100)</button>
+        <button id="khataBtn" class="btn-soft">+ Station Khata Entry (₹100)</button>
       </div>
       <div id="actionMsg" class="msg"></div>
       <div class="nav-row">
@@ -61,8 +60,8 @@
     </div>
 
     <div class="card">
-      <div style="font-weight:800;font-size:18px;margin-bottom:6px;">Kitchen & Packing Queue</div>
-      <div id="ordersList" class="meta">Loading orders...</div>
+      <div style="font-weight:800;font-size:17px;margin-bottom:6px;">Kitchen & Packing Queue</div>
+      <div id="ordersList" class="meta">Loading queue...</div>
     </div>
   </div>
 
@@ -97,36 +96,52 @@
       setMsg(res.ok ? "Synced with Firestore." : "Local Fallback mode.");
     });
 
-    document.getElementById("stationKhataBtn").addEventListener("click", async () => {
+    document.getElementById("khataBtn").addEventListener("click", async () => {
       const entry = await bridge.appendLedgerEntry({
-        riderId: "KITCHEN-HUB",
+        riderId: "KITCHEN-STATION",
         amountInr: 100,
-        entryType: "KITCHEN_PACKING",
-        note: "Kitchen & loader station entry"
+        entryType: "STATION_EXPENSE",
+        note: "Kitchen & packing station entry"
       });
-      setMsg(`Khata entry ${entry.id} (₹100) saved.`);
+      setMsg(`Station entry ${entry.id} (₹100) saved.`);
     });
 
-    window.setKitchenStage = async (orderId, nextStage) => {
-      await bridge.updateOrderStatusWithGate(orderId, nextStage, { kitchenUpdatedBy: "KITCHEN-HUB" });
+    window.kitchenSetStage = async (orderId, nextStage) => {
+      await bridge.updateOrderStatusWithGate(orderId, nextStage, {
+        kitchenUpdatedAt: new Date().toISOString()
+      });
       setMsg(`${orderId} → ${nextStage}`);
     };
 
     bridge.watchCollection("orders", (orders) => {
-      if (!Array.isArray(orders) || orders.length === 0) {
-        ordersEl.textContent = "No orders found.";
+      const list = Array.isArray(orders) ? orders : [];
+      if (list.length === 0) {
+        ordersEl.textContent = "No active orders in queue.";
         return;
       }
-      ordersEl.innerHTML = orders.map((o) => {
+
+      ordersEl.innerHTML = list.map((o) => {
         const oid = o.id || "ORDER";
         const st = o.status || "PREPARING";
+        const itemsText = Array.isArray(o.items) && o.items.length
+          ? o.items.map((it) => `${it.qty || 1}x ${it.name}`).join(", ")
+          : "";
+        const amtText = typeof o.totalAmountInr === "number" && o.totalAmountInr > 0
+          ? ` • ₹${o.totalAmountInr}`
+          : "";
+        const custLine = [
+          o.customerName ? `${o.customerName}${o.customerPhone ? ` (${o.customerPhone})` : ""}` : "",
+          o.deliveryArea || o.zoneId || ""
+        ].filter(Boolean).join(" • ");
+
         return `
-          <div class="order-item">
-            <div><strong>${oid}</strong> — <span class="status">${st}</span></div>
-            <div class="meta">${o.note || o.customerName || "ORDERTHO Customer Order"}</div>
-            <div class="row" style="margin-top:8px;">
-              <button class="btn-soft" onclick="setKitchenStage('${oid}', 'PREPARING')">PREPARING</button>
-              <button class="btn-orange" onclick="setKitchenStage('${oid}', 'PACKING')">PACKING</button>
+          <div class="list-item">
+            <div><strong>${oid}</strong> — <span class="status">${st}</span>${amtText}</div>
+            <div class="meta">${itemsText || o.note || "ORDERTHO Order"}</div>
+            ${custLine ? `<div class="meta">${custLine}</div>` : ""}
+            <div class="row" style="margin-top:6px;">
+              <button class="btn-soft" onclick="kitchenSetStage('${oid}', 'PREPARING')">PREPARING</button>
+              <button class="btn-orange" onclick="kitchenSetStage('${oid}', 'PACKING')">PACKING</button>
             </div>
           </div>
         `;
