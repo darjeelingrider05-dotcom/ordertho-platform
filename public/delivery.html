@@ -1,176 +1,229 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ORDERTHO • Delivery Partner Panel</title>
-  <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #f4f6f9; color: #111827; }
-    header {
-      background: #0f172a; color: #fff; padding: 14px 16px;
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    }
-    .badge {
-      background: #1e293b; padding: 6px 10px; border-radius: 999px;
-      font-size: 12px; font-weight: 600; white-space: nowrap;
-    }
-    .container { max-width: 720px; margin: 14px auto; padding: 0 12px 32px; }
-    .card {
-      background: #fff; border-radius: 12px; padding: 14px;
-      margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08);
-    }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    input {
-      padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px;
-      font-size: 14px; flex: 1; min-width: 150px;
-    }
-    button {
-      border: none; border-radius: 8px; padding: 9px 12px;
-      font-size: 13px; font-weight: 600; cursor: pointer;
-    }
-    .btn-primary { background: #ea580c; color: #fff; }
-    .btn-dark { background: #0f172a; color: #fff; }
-    .btn-soft { background: #e2e8f0; color: #0f172a; }
-    .order-item {
-      border-top: 1px solid #e5e7eb; padding: 12px 0;
-    }
-    .order-item:first-child { border-top: none; }
-    .meta { font-size: 12px; color: #4b5563; margin-top: 4px; }
-    .status { font-weight: 700; color: #0f172a; }
-    .msg { font-size: 12px; color: #15803d; margin-top: 8px; min-height: 16px; }
-  </style>
-</head>
-<body>
-  <header>
-    <div>
-      <div style="font-weight:700;font-size:16px;">ORDERTHO • Delivery Partner</div>
-      <div style="font-size:12px;color:#cbd5e1;">Bengaluru Hyperlocal Rider Console</div>
-    </div>
-    <div id="connStatus" class="badge">Connecting...</div>
-  </header>
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore,
+  collection,
+  doc,
+  setDoc,
+  updateDoc,
+  onSnapshot,
+  getDocs,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  <div class="container">
-    <div class="card">
-      <div style="font-weight:700;margin-bottom:8px;">Rider Session & Quick Actions</div>
-      <div class="row">
-        <input id="riderIdInput" type="text" placeholder="Rider ID (e.g. RDR-101)" value="RDR-101" />
-        <button id="saveRiderBtn" class="btn-soft">Set Rider</button>
-        <button id="syncBtn" class="btn-dark">Sync Now</button>
-      </div>
-      <div class="row" style="margin-top:10px;">
-        <input id="qrOrderIdInput" type="text" placeholder="Order ID for QR / Handoff (e.g. ORD-709966)" />
-        <button id="assignQrBtn" class="btn-primary">Assign QR</button>
-        <button id="handoffBtn" class="btn-dark">Execute Handoff</button>
-      </div>
-      <div class="row" style="margin-top:10px;">
-        <button id="riderKhataBtn" class="btn-soft">+ Rider Khata Entry (₹120)</button>
-        <a href="./index.html" style="font-size:13px;margin-left:auto;color:#ea580c;font-weight:600;text-decoration:none;">← Customer App</a>
-      </div>
-      <div id="actionMsg" class="msg"></div>
-    </div>
+export class OrderthoCloudBridge {
+  constructor(firebaseConfig, options = {}) {
+    this.onStatusChange = options.onStatusChange || (() => {});
+    this.db = null;
+    this.isLive = false;
+    this.listeners = new Map();
 
-    <div class="card">
-      <div style="font-weight:700;margin-bottom:6px;">Active & Live Orders</div>
-      <div id="ordersList" class="meta">Loading orders...</div>
-    </div>
-  </div>
-
-  <script type="module">
-    import { OrderthoCloudBridge } from "./ordertho-cloud-bridge.js";
-
-    // Agar index.html mein window.ORDERTHO_FIREBASE_CONFIG set hai toh wahi use hoga,
-    // warna aap yahan apna firebaseConfig object daal sakte hain:
-    const firebaseConfig = window.ORDERTHO_FIREBASE_CONFIG || null;
-
-    const statusEl = document.getElementById("connStatus");
-    const ordersEl = document.getElementById("ordersList");
-    const msgEl = document.getElementById("actionMsg");
-    const riderInput = document.getElementById("riderIdInput");
-    const qrOrderInput = document.getElementById("qrOrderIdInput");
-
-    const savedRider = localStorage.getItem("ordertho_active_rider_id");
-    if (savedRider) riderInput.value = savedRider;
-
-    const bridge = new OrderthoCloudBridge(firebaseConfig, {
-      onStatusChange: (st) => {
-        statusEl.textContent = st;
+    try {
+      if (firebaseConfig && firebaseConfig.apiKey && firebaseConfig.projectId) {
+        const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+        this.db = getFirestore(app);
+        this.isLive = true;
+        this.onStatusChange("Firestore Live");
+      } else {
+        this.onStatusChange("Local Fallback");
       }
-    });
+    } catch (err) {
+      console.error("Firebase init error:", err);
+      this.db = null;
+      this.isLive = false;
+      this.onStatusChange("Local Fallback");
+    }
+  }
 
-    const setMsg = (text) => {
-      msgEl.textContent = text;
+  _localKey(colName) {
+    return `ordertho_local_${colName}`;
+  }
+
+  _readLocal(colName) {
+    try {
+      const raw = localStorage.getItem(this._localKey(colName));
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  _writeLocal(colName, items) {
+    try {
+      localStorage.setItem(this._localKey(colName), JSON.stringify(items));
+    } catch {}
+  }
+
+  _upsertLocal(colName, item) {
+    const list = this._readLocal(colName);
+    const idx = list.findIndex((x) => x.id === item.id);
+    if (idx >= 0) {
+      list[idx] = { ...list[idx], ...item };
+    } else {
+      list.unshift(item);
+    }
+    this._writeLocal(colName, list);
+    this._notifyLocalWatchers(colName);
+  }
+
+  _notifyLocalWatchers(colName) {
+    const callbacks = this.listeners.get(colName) || [];
+    const data = this._readLocal(colName);
+    callbacks.forEach((cb) => cb(data));
+  }
+
+  watchCollection(colName, callback) {
+    if (!this.listeners.has(colName)) {
+      this.listeners.set(colName, []);
+    }
+    this.listeners.get(colName).push(callback);
+
+    callback(this._readLocal(colName));
+
+    if (!this.isLive || !this.db) {
+      this.onStatusChange("Local Fallback");
+      return () => {};
+    }
+
+    const colRef = collection(this.db, colName);
+    return onSnapshot(
+      colRef,
+      (snap) => {
+        this.onStatusChange("Firestore Live");
+        const rows = [];
+        snap.forEach((d) => {
+          rows.push({ id: d.id, ...d.data() });
+        });
+        rows.sort((a, b) => String(b.id || "").localeCompare(String(a.id || "")));
+        this._writeLocal(colName, rows);
+        callback(rows);
+      },
+      (err) => {
+        console.warn(`watchCollection(${colName}) fallback:`, err);
+        this.onStatusChange("Local Fallback");
+        callback(this._readLocal(colName));
+      }
+    );
+  }
+
+  async createOrder(orderData = {}) {
+    const id = orderData.id || `ORD-${Math.floor(100000 + Math.random() * 900000)}`;
+    const payload = {
+      id,
+      status: orderData.status || "PREPARING",
+      note: orderData.note || "Test order from Customer SuperApp",
+      customerName: orderData.customerName || "ORDERTHO Customer Order",
+      riderId: orderData.riderId || "",
+      createdAtIso: new Date().toISOString()
     };
 
-    const getRiderId = () => (riderInput.value || "RDR-101").trim();
+    this._upsertLocal("orders", payload);
 
-    document.getElementById("saveRiderBtn").addEventListener("click", () => {
-      localStorage.setItem("ordertho_active_rider_id", getRiderId());
-      setMsg(`Active rider set to ${getRiderId()}`);
-    });
+    if (this.isLive && this.db) {
+      try {
+        await setDoc(
+          doc(this.db, "orders", id),
+          { ...payload, updatedAt: serverTimestamp() },
+          { merge: true }
+        );
+      } catch (err) {
+        console.error("createOrder error:", err);
+      }
+    }
+    return payload;
+  }
 
-    document.getElementById("syncBtn").addEventListener("click", async () => {
-      setMsg("Syncing...");
-      const res = await bridge.syncNow(["orders", "khataEntries"]);
-      setMsg(res.ok ? "Synced with cloud." : "Local mode active.");
-    });
-
-    document.getElementById("assignQrBtn").addEventListener("click", async () => {
-      const oid = qrOrderInput.value.trim();
-      if (!oid) return setMsg("Pehle Order ID daalein.");
-      await bridge.assignExtraQrOrder(oid, getRiderId());
-      setMsg(`QR assigned for ${oid} to ${getRiderId()}`);
-    });
-
-    document.getElementById("handoffBtn").addEventListener("click", async () => {
-      const oid = qrOrderInput.value.trim();
-      if (!oid) return setMsg("Pehle Order ID daalein.");
-      await bridge.executeQrHandoff(oid, { handedOffBy: getRiderId() });
-      setMsg(`Handoff completed for ${oid}`);
-    });
-
-    document.getElementById("riderKhataBtn").addEventListener("click", async () => {
-      const id = `KHT-${Math.floor(1000 + Math.random() * 9000)}`;
-      await bridge.appendLedgerEntry({
-        id,
-        riderId: getRiderId(),
-        amountInr: 120,
-        entryType: "RIDER_CASH",
-        note: "Delivery rider settlement entry",
-        immutable: false
-      });
-      setMsg(`Khata entry ${id} saved.`);
-    });
-
-    window.updateOrderStage = async (orderId, nextStage) => {
-      await bridge.updateOrderStatusWithGate(orderId, nextStage, { riderId: getRiderId() });
-      setMsg(`${orderId} → ${nextStage}`);
+  async updateOrderStatusWithGate(orderId, nextStatus, extra = {}) {
+    if (!orderId) return;
+    const patch = {
+      id: orderId,
+      status: nextStatus,
+      ...extra,
+      updatedAtIso: new Date().toISOString()
     };
 
-    bridge.watchCollection("orders", (orders) => {
-      if (!Array.isArray(orders) || orders.length === 0) {
-        ordersEl.textContent = "No orders found.";
-        return;
-      }
+    this._upsertLocal("orders", patch);
 
-      ordersEl.innerHTML = orders.map((o) => {
-        const oid = o.id || "ORDER";
-        const st = o.status || "NEW";
-        const rId = o.riderId ? ` • Rider: ${o.riderId}` : "";
-        return `
-          <div class="order-item">
-            <div><strong>${oid}</strong> — <span class="status">${st}</span></div>
-            <div class="meta">${o.note || o.customerName || "ORDERTHO Delivery Order"}${rId}</div>
-            <div class="row" style="margin-top:8px;">
-              <button class="btn-soft" onclick="updateOrderStage('${oid}', 'PACKING')">PACKING</button>
-              <button class="btn-primary" onclick="updateOrderStage('${oid}', 'DISPATCHED')">DISPATCHED</button>
-              <button class="btn-dark" onclick="updateOrderStage('${oid}', 'DELIVERED')">DELIVERED</button>
-            </div>
-          </div>
-        `;
-      }).join("");
+    if (this.isLive && this.db) {
+      try {
+        await updateDoc(doc(this.db, "orders", orderId), {
+          status: nextStatus,
+          ...extra,
+          updatedAt: serverTimestamp()
+        });
+      } catch (err) {
+        await setDoc(
+          doc(this.db, "orders", orderId),
+          { ...patch, updatedAt: serverTimestamp() },
+          { merge: true }
+        );
+      }
+    }
+  }
+
+  async assignExtraQrOrder(orderId, riderId) {
+    if (!orderId) return;
+    const qrCode = `QR-${orderId}-${Math.floor(100 + Math.random() * 900)}`;
+    await this.updateOrderStatusWithGate(orderId, "DISPATCHED", {
+      riderId,
+      qrCode,
+      qrAssignedAt: new Date().toISOString()
     });
-  </script>
-</body>
-        </html>
-        
+  }
+
+  async executeQrHandoff(orderId, meta = {}) {
+    if (!orderId) return;
+    await this.updateOrderStatusWithGate(orderId, "HANDED_OFF", {
+      ...meta,
+      handedOffAt: new Date().toISOString()
+    });
+  }
+
+  async appendLedgerEntry(entry = {}) {
+    const id = entry.id || `KHT-${Math.floor(1000 + Math.random() * 9000)}`;
+    const payload = {
+      id,
+      riderId: entry.riderId || "HUB-MAIN",
+      amountInr: Number(entry.amountInr ?? 100),
+      entryType: entry.entryType || "TEST_ENTRY",
+      note: entry.note || "Khata ledger entry",
+      immutable: Boolean(entry.immutable),
+      createdAtIso: new Date().toISOString()
+    };
+
+    this._upsertLocal("khataEntries", payload);
+
+    if (this.isLive && this.db) {
+      try {
+        await setDoc(
+          doc(this.db, "khataEntries", id),
+          { ...payload, syncedAt: serverTimestamp() },
+          { merge: true }
+        );
+      } catch (err) {
+        console.error("appendLedgerEntry error:", err);
+      }
+    }
+    return payload;
+  }
+
+  async syncNow(colNames = ["orders", "khataEntries"]) {
+    if (!this.isLive || !this.db) {
+      return { ok: false, mode: "local" };
+    }
+    try {
+      for (const name of colNames) {
+        const snap = await getDocs(collection(this.db, name));
+        const rows = [];
+        snap.forEach((d) => rows.push({ id: d.id, ...d.data() }));
+        rows.sort((a, b) => String(b.id || "").localeCompare(String(a.id || "")));
+        this._writeLocal(name, rows);
+        this._notifyLocalWatchers(name);
+      }
+      this.onStatusChange("Firestore Live");
+      return { ok: true, mode: "live" };
+    } catch (err) {
+      console.error("syncNow error:", err);
+      return { ok: false, error: err.message };
+    }
+  }
+}
