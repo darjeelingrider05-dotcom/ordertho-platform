@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORDERTHO • Delivery Partner Panel</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f4f6f9; color: #111827; }
+    header {
+      background: #0f172a; color: #fff; padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .badge {
+      background: #1e293b; padding: 6px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .container { max-width: 720px; margin: 14px auto; padding: 0 12px 32px; }
+    .card {
+      background: #fff; border-radius: 12px; padding: 14px;
+      margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input {
+      padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 14px; flex: 1; min-width: 150px;
+    }
+    button {
+      border: none; border-radius: 8px; padding: 9px 12px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary { background: #ea580c; color: #fff; }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-soft { background: #e2e8f0; color: #0f172a; }
+    .order-item {
+      border-top: 1px solid #e5e7eb; padding: 12px 0;
+    }
+    .order-item:first-child { border-top: none; }
+    .meta { font-size: 12px; color: #4b5563; margin-top: 4px; }
+    .status { font-weight: 700; color: #0f172a; }
+    .msg { font-size: 12px; color: #15803d; margin-top: 8px; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div style="font-weight:700;font-size:16px;">ORDERTHO • Delivery Partner</div>
+      <div style="font-size:12px;color:#cbd5e1;">Bengaluru Hyperlocal Rider Console</div>
+    </div>
+    <div id="connStatus" class="badge">Connecting...</div>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:8px;">Rider Session & Quick Actions</div>
+      <div class="row">
+        <input id="riderIdInput" type="text" placeholder="Rider ID (e.g. RDR-101)" value="RDR-101" />
+        <button id="saveRiderBtn" class="btn-soft">Set Rider</button>
+        <button id="syncBtn" class="btn-dark">Sync Now</button>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <input id="qrOrderIdInput" type="text" placeholder="Order ID for QR / Handoff (e.g. ORD-709966)" />
+        <button id="assignQrBtn" class="btn-primary">Assign QR</button>
+        <button id="handoffBtn" class="btn-dark">Execute Handoff</button>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button id="riderKhataBtn" class="btn-soft">+ Rider Khata Entry (₹120)</button>
+        <a href="./index.html" style="font-size:13px;margin-left:auto;color:#ea580c;font-weight:600;text-decoration:none;">← Customer App</a>
+      </div>
+      <div id="actionMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:6px;">Active & Live Orders</div>
+      <div id="ordersList" class="meta">Loading orders...</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { OrderthoCloudBridge } from "./ordertho-cloud-bridge.js";
+
+    // Agar index.html mein window.ORDERTHO_FIREBASE_CONFIG set hai toh wahi use hoga,
+    // warna aap yahan apna firebaseConfig object daal sakte hain:
+    const firebaseConfig = window.ORDERTHO_FIREBASE_CONFIG || null;
+
+    const statusEl = document.getElementById("connStatus");
+    const ordersEl = document.getElementById("ordersList");
+    const msgEl = document.getElementById("actionMsg");
+    const riderInput = document.getElementById("riderIdInput");
+    const qrOrderInput = document.getElementById("qrOrderIdInput");
+
+    const savedRider = localStorage.getItem("ordertho_active_rider_id");
+    if (savedRider) riderInput.value = savedRider;
+
+    const bridge = new OrderthoCloudBridge(firebaseConfig, {
+      onStatusChange: (st) => {
+        statusEl.textContent = st;
+      }
+    });
+
+    const setMsg = (text) => {
+      msgEl.textContent = text;
+    };
+
+    const getRiderId = () => (riderInput.value || "RDR-101").trim();
+
+    document.getElementById("saveRiderBtn").addEventListener("click", () => {
+      localStorage.setItem("ordertho_active_rider_id", getRiderId());
+      setMsg(`Active rider set to ${getRiderId()}`);
+    });
+
+    document.getElementById("syncBtn").addEventListener("click", async () => {
+      setMsg("Syncing...");
+      const res = await bridge.syncNow(["orders", "khataEntries"]);
+      setMsg(res.ok ? "Synced with cloud." : "Local mode active.");
+    });
+
+    document.getElementById("assignQrBtn").addEventListener("click", async () => {
+      const oid = qrOrderInput.value.trim();
+      if (!oid) return setMsg("Pehle Order ID daalein.");
+      await bridge.assignExtraQrOrder(oid, getRiderId());
+      setMsg(`QR assigned for ${oid} to ${getRiderId()}`);
+    });
+
+    document.getElementById("handoffBtn").addEventListener("click", async () => {
+      const oid = qrOrderInput.value.trim();
+      if (!oid) return setMsg("Pehle Order ID daalein.");
+      await bridge.executeQrHandoff(oid, { handedOffBy: getRiderId() });
+      setMsg(`Handoff completed for ${oid}`);
+    });
+
+    document.getElementById("riderKhataBtn").addEventListener("click", async () => {
+      const id = `KHT-${Math.floor(1000 + Math.random() * 9000)}`;
+      await bridge.appendLedgerEntry({
+        id,
+        riderId: getRiderId(),
+        amountInr: 120,
+        entryType: "RIDER_CASH",
+        note: "Delivery rider settlement entry",
+        immutable: false
+      });
+      setMsg(`Khata entry ${id} saved.`);
+    });
+
+    window.updateOrderStage = async (orderId, nextStage) => {
+      await bridge.updateOrderStatusWithGate(orderId, nextStage, { riderId: getRiderId() });
+      setMsg(`${orderId} → ${nextStage}`);
+    };
+
+    bridge.watchCollection("orders", (orders) => {
+      if (!Array.isArray(orders) || orders.length === 0) {
+        ordersEl.textContent = "No orders found.";
+        return;
+      }
+
+      ordersEl.innerHTML = orders.map((o) => {
+        const oid = o.id || "ORDER";
+        const st = o.status || "NEW";
+        const rId = o.riderId ? ` • Rider: ${o.riderId}` : "";
+        return `
+          <div class="order-item">
+            <div><strong>${oid}</strong> — <span class="status">${st}</span></div>
+            <div class="meta">${o.note || o.customerName || "ORDERTHO Delivery Order"}${rId}</div>
+            <div class="row" style="margin-top:8px;">
+              <button class="btn-soft" onclick="updateOrderStage('${oid}', 'PACKING')">PACKING</button>
+              <button class="btn-primary" onclick="updateOrderStage('${oid}', 'DISPATCHED')">DISPATCHED</button>
+              <button class="btn-dark" onclick="updateOrderStage('${oid}', 'DELIVERED')">DELIVERED</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    });
+  </script>
+</body>
+        </html>
+        
