@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ORDERTHO • Area Manager Panel</title>
+  <title>ORDERTHO • Area Manager</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #f4f6f9; color: #111827; }
@@ -20,20 +20,7 @@
       background: #fff; border-radius: 12px; padding: 16px;
       margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08);
     }
-    .grid-3 {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
-    }
-    .stat-box {
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
-      padding: 10px; text-align: center;
-    }
-    .stat-num { font-size: 20px; font-weight: 800; color: #0f172a; }
-    .stat-lbl { font-size: 11px; color: #475569; margin-top: 2px; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    input {
-      padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px;
-      font-size: 14px; flex: 1; min-width: 140px;
-    }
     button {
       border: none; border-radius: 8px; padding: 9px 12px;
       font-size: 13px; font-weight: 700; cursor: pointer;
@@ -54,7 +41,7 @@
   <header>
     <div>
       <div style="font-weight:700;font-size:16px;">ORDERTHO • Area Manager</div>
-      <div style="font-size:12px;color:#cbd5e1;">Bengaluru Zone Operations</div>
+      <div style="font-size:12px;color:#cbd5e1;">Zone Operations & Dispatch Oversight</div>
     </div>
     <div id="connStatus" class="badge">Connecting...</div>
   </header>
@@ -62,47 +49,19 @@
   <div class="container">
     <div class="card">
       <div class="row">
-        <input id="zoneInput" type="text" placeholder="Zone Code (e.g. BLR-NORTH-01)" value="BLR-NORTH-01" />
-        <button id="saveZoneBtn" class="btn-soft">Set Zone</button>
         <button id="syncBtn" class="btn-dark">Sync Now</button>
-      </div>
-
-      <div class="grid-3">
-        <div class="stat-box">
-          <div id="totalOrdersCount" class="stat-num">0</div>
-          <div class="stat-lbl">Total Orders</div>
-        </div>
-        <div class="stat-box">
-          <div id="activeOrdersCount" class="stat-num">0</div>
-          <div class="stat-lbl">In Progress</div>
-        </div>
-        <div class="stat-box">
-          <div id="khataTotalInr" class="stat-num">₹0</div>
-          <div class="stat-lbl">Khata Total</div>
-        </div>
-      </div>
-
-      <div class="row" style="margin-top:12px;">
-        <button id="auditKhataBtn" class="btn-orange">+ Zone Audit Entry (₹50)</button>
+        <button id="khataBtn" class="btn-soft">+ Zone Khata Entry (₹150)</button>
       </div>
       <div id="actionMsg" class="msg"></div>
-
       <div class="nav-row">
-        <a href="./index.html" class="nav-link">← Customer App</a>
-        <a href="./restaurant.html" class="nav-link">Restaurant Partner →</a>
-        <a href="./kitchen.html" class="nav-link">Kitchen →</a>
-        <a href="./delivery.html" class="nav-link">Delivery →</a>
+        <a href="./delivery.html" class="nav-link">← Delivery Panel</a>
+        <a href="./admin.html" class="nav-link">Admin Panel →</a>
       </div>
     </div>
 
     <div class="card">
-      <div style="font-weight:800;font-size:17px;margin-bottom:6px;">Zone Orders Monitor</div>
-      <div id="ordersList" class="meta">Loading orders...</div>
-    </div>
-
-    <div class="card">
-      <div style="font-weight:800;font-size:17px;margin-bottom:6px;">Recent Khata Ledger</div>
-      <div id="khataList" class="meta">Loading khata entries...</div>
+      <div style="font-weight:800;font-size:17px;margin-bottom:6px;">Zone Live Orders</div>
+      <div id="ordersList" class="meta">Loading zone orders...</div>
     </div>
   </div>
 
@@ -121,15 +80,7 @@
 
     const statusEl = document.getElementById("connStatus");
     const ordersEl = document.getElementById("ordersList");
-    const khataEl = document.getElementById("khataList");
     const msgEl = document.getElementById("actionMsg");
-    const zoneInput = document.getElementById("zoneInput");
-    const totalOrdersEl = document.getElementById("totalOrdersCount");
-    const activeOrdersEl = document.getElementById("activeOrdersCount");
-    const khataTotalEl = document.getElementById("khataTotalInr");
-
-    const savedZone = localStorage.getItem("ordertho_active_zone");
-    if (savedZone) zoneInput.value = savedZone;
 
     const bridge = new OrderthoCloudBridge(firebaseConfig, {
       onStatusChange: (st) => {
@@ -138,12 +89,6 @@
     });
 
     const setMsg = (t) => { msgEl.textContent = t; };
-    const getZone = () => (zoneInput.value || "BLR-NORTH-01").trim();
-
-    document.getElementById("saveZoneBtn").addEventListener("click", () => {
-      localStorage.setItem("ordertho_active_zone", getZone());
-      setMsg(`Active zone set to ${getZone()}`);
-    });
 
     document.getElementById("syncBtn").addEventListener("click", async () => {
       setMsg("Syncing...");
@@ -151,70 +96,58 @@
       setMsg(res.ok ? "Synced with Firestore." : "Local Fallback mode.");
     });
 
-    document.getElementById("auditKhataBtn").addEventListener("click", async () => {
+    document.getElementById("khataBtn").addEventListener("click", async () => {
       const entry = await bridge.appendLedgerEntry({
-        riderId: getZone(),
-        amountInr: 50,
-        entryType: "AREA_MANAGER_AUDIT",
-        note: `Zone check by Area Manager (${getZone()})`
+        riderId: "AREA-MGR-01",
+        amountInr: 150,
+        entryType: "ZONE_ADJUSTMENT",
+        note: "Area manager zone entry"
       });
-      setMsg(`Audit entry ${entry.id} (₹50) saved.`);
+      setMsg(`Zone entry ${entry.id} (₹150) saved.`);
     });
 
-    window.managerSetStage = async (orderId, nextStage) => {
+    window.areaSetStage = async (orderId, nextStage) => {
       await bridge.updateOrderStatusWithGate(orderId, nextStage, {
-        areaManagerZone: getZone()
+        areaManagerZone: "BLR-NORTH-01",
+        areaUpdatedAt: new Date().toISOString()
       });
       setMsg(`${orderId} → ${nextStage}`);
     };
 
     bridge.watchCollection("orders", (orders) => {
       const list = Array.isArray(orders) ? orders : [];
-      totalOrdersEl.textContent = String(list.length);
-      const inProgress = list.filter((o) => !["DELIVERED", "HANDED_OFF"].includes(String(o.status || "").toUpperCase()));
-      activeOrdersEl.textContent = String(inProgress.length);
-
       if (list.length === 0) {
-        ordersEl.textContent = "No orders found.";
+        ordersEl.textContent = "No zone orders found.";
         return;
       }
 
       ordersEl.innerHTML = list.map((o) => {
         const oid = o.id || "ORDER";
         const st = o.status || "PREPARING";
-        const rInfo = o.riderId ? ` • Rider: ${o.riderId}` : "";
+        const itemsText = Array.isArray(o.items) && o.items.length
+          ? o.items.map((it) => `${it.qty || 1}x ${it.name}`).join(", ")
+          : "";
+        const amtText = typeof o.totalAmountInr === "number" && o.totalAmountInr > 0
+          ? ` • ₹${o.totalAmountInr}`
+          : "";
+        const custLine = [
+          o.customerName ? `${o.customerName}${o.customerPhone ? ` (${o.customerPhone})` : ""}` : "",
+          o.deliveryArea || o.zoneId || "BLR-NORTH-01"
+        ].filter(Boolean).join(" • ");
+
         return `
           <div class="list-item">
-            <div><strong>${oid}</strong> — <span class="status">${st}</span></div>
-            <div class="meta">${o.note || o.customerName || "ORDERTHO Customer Order"}${rInfo}</div>
+            <div><strong>${oid}</strong> — <span class="status">${st}</span>${amtText}</div>
+            <div class="meta">${itemsText || o.note || "ORDERTHO Order"}</div>
+            ${custLine ? `<div class="meta">${custLine}</div>` : ""}
             <div class="row" style="margin-top:6px;">
-              <button class="btn-soft" onclick="managerSetStage('${oid}', 'PACKING')">PACKING</button>
-              <button class="btn-orange" onclick="managerSetStage('${oid}', 'DISPATCHED')">DISPATCHED</button>
-              <button class="btn-dark" onclick="managerSetStage('${oid}', 'DELIVERED')">DELIVERED</button>
+              <button class="btn-soft" onclick="areaSetStage('${oid}', 'ACCEPTED')">ACCEPTED</button>
+              <button class="btn-orange" onclick="areaSetStage('${oid}', 'DISPATCHED')">DISPATCHED</button>
             </div>
           </div>
         `;
       }).join("");
     });
-
-    bridge.watchCollection("khataEntries", (entries) => {
-      const list = Array.isArray(entries) ? entries : [];
-      const sum = list.reduce((acc, item) => acc + Number(item.amountInr || 0), 0);
-      khataTotalEl.textContent = `₹${sum}`;
-
-      if (list.length === 0) {
-        khataEl.textContent = "No khata entries found.";
-        return;
-      }
-
-      khataEl.innerHTML = list.slice(0, 10).map((k) => `
-        <div class="list-item">
-          <div><strong>${k.id || "KHT"}</strong> — ₹${k.amountInr ?? 0} <span class="meta">(${k.entryType || "ENTRY"})</span></div>
-          <div class="meta">${k.note || ""} ${k.riderId ? "• " + k.riderId : ""}</div>
-        </div>
-      `).join("");
-    });
   </script>
 </body>
-  </html>
-  
+</html>
