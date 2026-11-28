@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ORDERTHO • Admin Command Console</title>
+  <title>ORDERTHO • Super Admin</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #f4f6f9; color: #111827; }
@@ -20,15 +20,6 @@
       background: #fff; border-radius: 12px; padding: 16px;
       margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08);
     }
-    .grid-2 {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px;
-    }
-    .stat-box {
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
-      padding: 10px; text-align: center;
-    }
-    .stat-num { font-size: 20px; font-weight: 800; color: #0f172a; }
-    .stat-lbl { font-size: 11px; color: #475569; margin-top: 2px; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     button {
       border: none; border-radius: 8px; padding: 9px 12px;
@@ -42,15 +33,15 @@
     .meta { font-size: 12px; color: #4b5563; margin-top: 3px; }
     .status { font-weight: 800; color: #0f172a; }
     .msg { font-size: 12px; color: #15803d; margin-top: 8px; min-height: 16px; }
-    .nav-grid { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    .nav-row { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
     .nav-link { font-size: 13px; font-weight: 700; color: #ea580c; text-decoration: none; }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <div style="font-weight:700;font-size:16px;">ORDERTHO • Admin Command</div>
-      <div style="font-size:12px;color:#cbd5e1;">Platform Control & Ledger Oversight</div>
+      <div style="font-weight:700;font-size:16px;">ORDERTHO • Super Admin</div>
+      <div style="font-size:12px;color:#cbd5e1;">Orders & Khata Audit Console</div>
     </div>
     <div id="connStatus" class="badge">Connecting...</div>
   </header>
@@ -58,47 +49,27 @@
   <div class="container">
     <div class="card">
       <div class="row">
-        <button id="syncBtn" class="btn-dark">Full Cloud Sync</button>
-        <button id="adminKhataBtn" class="btn-orange">+ Admin Adjustment (₹500)</button>
+        <button id="syncBtn" class="btn-dark">Sync All</button>
+        <button id="auditBtn" class="btn-soft">Run Ledger Audit</button>
       </div>
-
-      <div class="grid-2">
-        <div class="stat-box">
-          <div id="allOrdersCount" class="stat-num">0</div>
-          <div class="stat-lbl">Platform Orders</div>
-        </div>
-        <div class="stat-box">
-          <div id="deliveredCount" class="stat-num">0</div>
-          <div class="stat-lbl">Completed / Delivered</div>
-        </div>
-        <div class="stat-box">
-          <div id="ledgerCount" class="stat-num">0</div>
-          <div class="stat-lbl">Khata Entries</div>
-        </div>
-        <div class="stat-box">
-          <div id="ledgerSum" class="stat-num">₹0</div>
-          <div class="stat-lbl">Total Khata Volume</div>
-        </div>
-      </div>
-
       <div id="actionMsg" class="msg"></div>
-
-      <div class="nav-grid">
-        <a href="./index.html" class="nav-link">Customer App</a>
-        <a href="./restaurant.html" class="nav-link">Restaurant</a>
-        <a href="./kitchen.html" class="nav-link">Kitchen</a>
-        <a href="./delivery.html" class="nav-link">Delivery</a>
-        <a href="./are-manager.html" class="nav-link">Area Manager</a>
+      <div class="nav-row">
+        <a href="./are-manager.html" class="nav-link">← Area Manager</a>
+        <a href="./index.html" class="nav-link">Customer App →</a>
       </div>
     </div>
 
     <div class="card">
-      <div style="font-weight:800;font-size:17px;margin-bottom:6px;">All Orders Control</div>
+      <div style="font-weight:800;font-size:17px;margin-bottom:6px;">
+        All Orders (<span id="allOrdersCount">0</span>) • Delivered (<span id="deliveredCount">0</span>)
+      </div>
       <div id="ordersList" class="meta">Loading orders...</div>
     </div>
 
     <div class="card">
-      <div style="font-weight:800;font-size:17px;margin-bottom:6px;">Ledger Audit Stream</div>
+      <div style="font-weight:800;font-size:17px;margin-bottom:6px;">
+        Khata Ledger (<span id="ledgerCount">0</span> entries • ₹<span id="ledgerSum">0</span>)
+      </div>
       <div id="khataList" class="meta">Loading ledger...</div>
     </div>
   </div>
@@ -119,12 +90,11 @@
     const statusEl = document.getElementById("connStatus");
     const ordersEl = document.getElementById("ordersList");
     const khataEl = document.getElementById("khataList");
-    const msgEl = document.getElementById("actionMsg");
-
     const allOrdersEl = document.getElementById("allOrdersCount");
     const deliveredEl = document.getElementById("deliveredCount");
     const ledgerCountEl = document.getElementById("ledgerCount");
     const ledgerSumEl = document.getElementById("ledgerSum");
+    const msgEl = document.getElementById("actionMsg");
 
     const bridge = new OrderthoCloudBridge(firebaseConfig, {
       onStatusChange: (st) => {
@@ -140,19 +110,15 @@
       setMsg(res.ok ? "Synced with Firestore." : "Local Fallback mode.");
     });
 
-    document.getElementById("adminKhataBtn").addEventListener("click", async () => {
-      const entry = await bridge.appendLedgerEntry({
-        riderId: "ADMIN-CONSOLE",
-        amountInr: 500,
-        entryType: "ADMIN_SETTLEMENT",
-        note: "Admin command console entry"
-      });
-      setMsg(`Admin entry ${entry.id} (₹500) saved.`);
+    document.getElementById("auditBtn").addEventListener("click", async () => {
+      const report = await bridge.auditLedger();
+      setMsg(`Audit OK: ${report.totalEntries} entries, total ₹${report.totalAmountInr}`);
     });
 
     window.adminSetStage = async (orderId, nextStage) => {
       await bridge.updateOrderStatusWithGate(orderId, nextStage, {
-        adminActionBy: "ADMIN-CONSOLE"
+        adminActionBy: "ADMIN-CONSOLE",
+        adminUpdatedAt: new Date().toISOString()
       });
       setMsg(`${orderId} → ${nextStage}`);
     };
@@ -171,18 +137,24 @@
       ordersEl.innerHTML = list.map((o) => {
         const oid = o.id || "ORDER";
         const st = o.status || "PREPARING";
-        const extra = [
-          o.restaurantId ? `Partner: ${o.restaurantId}` : "",
-          o.riderId ? `Rider: ${o.riderId}` : "",
-          o.areaManagerZone ? `Zone: ${o.areaManagerZone}` : ""
+        const itemsText = Array.isArray(o.items) && o.items.length
+          ? o.items.map((it) => `${it.qty || 1}x ${it.name}`).join(", ")
+          : "";
+        const amtText = typeof o.totalAmountInr === "number" && o.totalAmountInr > 0
+          ? ` • ₹${o.totalAmountInr}`
+          : "";
+        const custLine = [
+          o.customerName ? `${o.customerName}${o.customerPhone ? ` (${o.customerPhone})` : ""}` : "",
+          o.deliveryArea || o.zoneId || ""
         ].filter(Boolean).join(" • ");
 
         return `
           <div class="list-item">
-            <div><strong>${oid}</strong> — <span class="status">${st}</span></div>
-            <div class="meta">${o.note || o.customerName || "ORDERTHO Customer Order"}${extra ? " • " + extra : ""}</div>
+            <div><strong>${oid}</strong> — <span class="status">${st}</span>${amtText}</div>
+            <div class="meta">${itemsText || o.note || "ORDERTHO Order"}</div>
+            ${custLine ? `<div class="meta">${custLine}</div>` : ""}
             <div class="row" style="margin-top:6px;">
-              <button class="btn-soft" onclick="adminSetStage('${oid}', 'PREPARING')">PREPARING</button>
+              <button class="btn-soft" onclick="adminSetStage('${oid}', 'ACCEPTED')">ACCEPTED</button>
               <button class="btn-orange" onclick="adminSetStage('${oid}', 'DISPATCHED')">DISPATCHED</button>
               <button class="btn-dark" onclick="adminSetStage('${oid}', 'DELIVERED')">DELIVERED</button>
             </div>
@@ -195,7 +167,7 @@
       const list = Array.isArray(entries) ? entries : [];
       ledgerCountEl.textContent = String(list.length);
       const sum = list.reduce((acc, item) => acc + Number(item.amountInr || 0), 0);
-      ledgerSumEl.textContent = `₹${sum}`;
+      ledgerSumEl.textContent = String(sum);
 
       if (list.length === 0) {
         khataEl.textContent = "No khata entries found.";
@@ -204,7 +176,7 @@
 
       khataEl.innerHTML = list.slice(0, 12).map((k) => `
         <div class="list-item">
-          <div><strong>${k.id || "KHT"}</strong> — ₹${k.amountInr ?? 0} <span class="meta">(${k.entryType || "ENTRY"})</span></div>
+          <div><strong>${k.id || "ENTRY"}</strong> — ₹${Number(k.amountInr || 0)} <span class="meta">(${k.entryType || "ENTRY"})</span></div>
           <div class="meta">${k.note || ""} ${k.riderId ? "• " + k.riderId : ""}</div>
         </div>
       `).join("");
