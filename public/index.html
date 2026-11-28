@@ -120,6 +120,12 @@
       text-decoration: none;
     }
   </style>
+  <!-- PWA Manifest & Icons -->
+<link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#0f172a" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png" />
+<link rel="apple-touch-icon" href="/icons/icon-192.png" />
 </head>
 <body>
   <header class="topbar">
@@ -276,5 +282,16 @@
       }).join("");
     });
   </script>
+  <!-- Service Worker Registration -->
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker
+        .register("/sw.js")
+        .then((reg) => console.log("SW registered:", reg.scope))
+        .catch((err) => console.error("SW error:", err));
+    });
+  }
+</script>
 </body>
 </html>
