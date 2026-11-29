@@ -141,8 +141,281 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 </head>
-<body>
-  <div class="wrap auth-box" id="authSection">
+</body>
+  <div class="wrap auth-box" id="authSection"
+<div class="min-h-screen ...">
+  <!-- Main Responsive Container -->
+  <main class="relative w-full max-w-md sm:max-w-lg flex flex-col items-center">
+
+    <!-- Top Header Badge ("Secure Design") matching screenshot aesthetic -->
+    <header class="w-full flex flex-col items-center text-center mb-5 sm:mb-7 z-20">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-400/30 shadow-neonCyan mb-3">
+        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+        <span class="text-[11px] sm:text-xs font-semibold tracking-wider uppercase text-cyan-300">Cyber Shield Identity</span>
+      </div>
+      <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight leading-none">
+        <span class="block text-white drop-shadow-[0_2px_18px_rgba(255,255,255,0.2)]">Secure</span>
+        <span class="block bg-gradient-to-r from-cyan-300 via-sky-400 to-indigo-400 bg-clip-text text-transparent mt-1">
+          Design
+        </span>
+      </h1>
+    </header>
+
+    <!-- Futuristic Neon Rings & Glowing Orbs Stage -->
+    <div class="relative w-full flex items-center justify-center">
+      <!-- Outer Rotating Dashed Cyber Ring -->
+      <div
+        aria-hidden="true"
+        class="neon-ring-outer pointer-events-none absolute top-1/2 left-1/2 w-[104%] max-w-[440px] aspect-square rounded-full opacity-65 z-0"
+      ></div>
+
+      <!-- Inner Glowing Cyan Ring -->
+      <div
+        aria-hidden="true"
+        class="neon-ring pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-[390px] aspect-square rounded-full opacity-75 z-0"
+      ></div>
+
+      <!-- Floating Cyber Orbs -->
+      <div
+        aria-hidden="true"
+        class="float-orb pointer-events-none hidden sm:block absolute -left-5 top-14 w-9 h-9 rounded-full bg-gradient-to-br from-cyan-300/60 via-sky-500/30 to-indigo-900/60 border border-cyan-300/40 shadow-neonCyan z-10"
+      ></div>
+      <div
+        aria-hidden="true"
+        class="float-orb-delayed pointer-events-none hidden sm:block absolute -right-4 bottom-24 w-11 h-11 rounded-full bg-gradient-to-tr from-indigo-400/50 via-cyan-400/30 to-slate-900/70 border border-sky-300/40 shadow-neonCyan z-10"
+      ></div>
+
+      <!-- Mobile Device Frame (No lock screen elements: no time, date, or tap lock) -->
+      <section
+        aria-label="Sign Up Mobile Screen"
+        class="relative z-10 w-full max-w-[390px] rounded-[2.6rem] p-2.5 sm:p-3 bg-gradient-to-b from-slate-700/80 via-slate-900 to-slate-950 border border-cyan-400/35 shadow-[0_24px_70px_rgba(0,0,0,0.85),0_0_45px_rgba(34,211,238,0.2)]"
+      >
+        <!-- Inner Screen Bezel -->
+        <div class="relative w-full rounded-[2.15rem] bg-gradient-to-b from-[#071636] via-[#050f26] to-[#030816] border border-white/10 overflow-hidden px-4 pt-3 pb-5 sm:px-5 sm:pt-4 sm:pb-6">
+
+          <!-- Subtle Top Status Bar & Notch Pill -->
+          <div class="flex items-center justify-between text-[11px] font-medium text-slate-300/90 mb-4 px-1">
+            <span class="tracking-wide text-cyan-200/90 font-semibold">5G</span>
+            <div class="w-20 h-4 rounded-full bg-slate-950/95 border border-white/10 flex items-center justify-center">
+              <span class="w-2 h-2 rounded-full bg-cyan-400/60"></span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span class="text-slate-300">98%</span>
+            </div>
+          </div>
+
+          <!-- Glassmorphism Sign Up Card -->
+          <div class="glass-panel rounded-3xl p-4 sm:p-5 shadow-glassCard">
+
+            <!-- 1. Sign Up Heading & Subtext -->
+            <div class="mb-4">
+              <h2 id="auth-heading" class="text-2xl font-bold tracking-tight text-white">
+                Sign Up
+              </h2>
+              <p id="auth-subtext" class="text-xs sm:text-sm text-slate-300/85 mt-1 leading-relaxed">
+                Create your protected account with instant encrypted access.
+              </p>
+            </div>
+
+            <!-- Interactive Status / Feedback Banner (replaces any browser alert) -->
+            <div
+              id="feedback-banner"
+              role="status"
+              aria-live="polite"
+              class="hidden mb-4 rounded-2xl px-3.5 py-2.5 text-xs font-medium border transition-all duration-200"
+            ></div>
+
+            <!-- 2 & 3. Email + Password Form & Primary Sign Up Button -->
+            <form id="signup-form" novalidate class="space-y-3.5">
+
+              <!-- Email Input -->
+              <div>
+                <label for="email-input" class="block text-xs font-semibold text-slate-200 mb-1.5">
+                  Email Address
+                </label>
+                <div class="relative">
+                  <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-cyan-300/80">
+                    <!-- Mail SVG Icon -->
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                  </span>
+                  <input
+                    id="email-input"
+                    name="email"
+                    type="email"
+                    autocomplete="email"
+                    placeholder="you@example.com"
+                    class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-slate-700/80 text-sm text-white placeholder-slate-400/70 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/25 transition"
+                  />
+                </div>
+                <p id="email-error" class="hidden mt-1 text-[11px] text-rose-400 font-medium"></p>
+              </div>
+
+              <!-- Password Input with Show/Hide Toggle -->
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="password-input" class="block text-xs font-semibold text-slate-200">
+                    Password
+                  </label>
+                  <span id="password-strength-label" class="text-[11px] font-medium text-slate-400">
+                    Min 8 chars
+                  </span>
+                </div>
+                <div class="relative">
+                  <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-cyan-300/80">
+                    <!-- Lock SVG Icon -->
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                  </span>
+                  <input
+                    id="password-input"
+                    name="password"
+                    type="password"
+                    autocomplete="new-password"
+                    placeholder="Create a strong password"
+                    class="w-full pl-10 pr-11 py-2.5 rounded-xl bg-slate-950/75 border border-slate-700/80 text-sm text-white placeholder-slate-400/70 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/25 transition"
+                  />
+                  <button
+                    type="button"
+                    id="toggle-password-btn"
+                    aria-label="Show password"
+                    aria-pressed="false"
+                    class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-cyan-300 focus:outline-none focus:text-cyan-300 transition"
+                  >
+                    <!-- Eye Open SVG -->
+                    <svg id="eye-open-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                    <!-- Eye Slash SVG -->
+                    <svg id="eye-closed-icon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                    </svg>
+                  </button>
+                </div>
+                <!-- Subtle Password Strength Bar -->
+                <div class="mt-2 h-1 w-full rounded-full bg-slate-800 overflow-hidden">
+                  <div id="password-strength-bar" class="h-full w-0 bg-cyan-400 transition-all duration-300 rounded-full"></div>
+                </div>
+                <p id="password-error" class="hidden mt-1 text-[11px] text-rose-400 font-medium"></p>
+              </div>
+
+              <!-- Primary Sign Up Button -->
+              <button
+                type="submit"
+                id="primary-submit-btn"
+                class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-500 to-indigo-500 hover:from-cyan-300 hover:via-sky-400 hover:to-indigo-400 active:scale-[0.99] text-slate-950 font-bold text-sm shadow-neonCyan transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span id="primary-btn-text">Sign Up</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </button>
+            </form>
+
+            <!-- Divider -->
+            <div class="relative my-4 flex items-center justify-center">
+              <div class="w-full border-t border-slate-700/80"></div>
+              <span class="px-2.5 text-[11px] uppercase tracking-wider font-medium text-slate-400 bg-[#071533] rounded-full">
+                or
+              </span>
+              <div class="w-full border-t border-slate-700/80"></div>
+            </div>
+
+            <!-- 4. Sign in with Google Button -->
+            <button
+              type="button"
+              id="google-signin-btn"
+              class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 active:scale-[0.99] text-slate-900 font-semibold text-xs sm:text-sm shadow-md border border-white/80 transition-all duration-200 flex items-center justify-center gap-2.5 cursor-pointer"
+            >
+              <!-- Clean Google 'G' Icon -->
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.54-1.14 2.85-2.4 3.72v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.22z" />
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z" />
+                <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z" />
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z" />
+              </svg>
+              <span>Sign in with Google</span>
+            </button>
+
+            <!-- 5. Extra Elements: Security & Privacy Badges/Links + Encryption Note + Sign In Switch -->
+            <div class="mt-4 pt-3.5 border-t border-slate-700/70 space-y-3">
+
+              <!-- Security & Privacy Interactive Badges -->
+              <div class="flex items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  id="open-security-btn"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-400/25 text-cyan-200 text-xs font-medium transition cursor-pointer"
+                >
+                  <svg class="w-3.5 h-3.5 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                  </svg>
+                  <span>Security</span>
+                </button>
+
+                <button
+                  type="button"
+                  id="open-privacy-btn"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-400/25 text-indigo-200 text-xs font-medium transition cursor-pointer"
+                >
+                  <svg class="w-3.5 h-3.5 text-indigo-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4" />
+                  </svg>
+                  <span>Privacy</span>
+                </button>
+              </div>
+
+              <!-- Encryption & 2FA Note -->
+              <p class="text-center text-[11px] text-slate-400 tracking-wide">
+                256-bit Encrypted <span class="mx-1 text-cyan-400">&bull;</span> Two-Factor Ready
+              </p>
+
+              <!-- Sign In Switch -->
+              <p class="text-center text-xs text-slate-300">
+                <span id="switch-mode-text">Already have an account?</span>
+                <button
+                  type="button"
+                  id="switch-mode-btn"
+                  class="ml-1 font-semibold text-cyan-300 hover:text-cyan-200 underline underline-offset-4 cursor-pointer"
+                >
+                  Sign In
+                </button>
+              </p>
+
+            </div>
+          </div>
+
+          <!-- Bottom Home Indicator Bar -->
+          <div class="mt-4 flex justify-center">
+            <div class="w-28 h-1 rounded-full bg-slate-500/50"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Glowing Neon Pedestal Base Under Mobile Frame -->
+    <div aria-hidden="true" class="relative -mt-3 w-64 sm:w-80 h-7 z-0 flex items-center justify-center">
+      <div class="pedestal-glow w-full h-full rounded-full"></div>
+      <div class="absolute top-1.5 w-48 sm:w-64 h-1.5 rounded-full bg-gradient-to-r from-transparent via-cyan-400/80 to-transparent shadow-neonCyan"></div>
+    </div>
+
+  </main>
+
+  <!-- Security & Privacy Info Modal / Drawer -->
+  <div
+    id="info-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="info-modal-title"
+    class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/80 backdrop-blur-sm p-0 sm:p-4"
+  >
+    <div class="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-[#071533] border border-cyan-400/30 shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div c
   <img src="https://i.ibb.co/p6w95NFW/1795951442279.png
 " alt="Secure Design" style="width: 100%; max-height: 220px; object-fit: cover; border-radius: 14px; margin-bottom: 12px;" />
   <div class="card">
