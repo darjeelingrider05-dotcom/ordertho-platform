@@ -97,6 +97,18 @@
       min-height: 16px;
       margin-top: 6px;
     }
+    .auth-box {
+  max-width: 420px;
+  margin: 20px auto;
+}
+.auth-banner {
+  background: linear-gradient(135deg, var(--royal), #0f172a);
+  color: #fff;
+  padding: 12px 14px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
     .order-box {
       border-top: 1px solid var(--line);
       padding: 10px 0;
@@ -126,8 +138,167 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
 <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png" />
 <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 </head>
 <body>
+  <div class="wrap auth-box" id="authSection">
+  <img src="https://i.ibb.co/p6w95NFW/1795951442279.png
+" alt="Secure Design" style="width: 100%; max-height: 220px; object-fit: cover; border-radius: 14px; margin-bottom: 12px;" />
+  <div class="card">
+    <div class="row" style="margin-bottom: 12px;">
+      <button type="button" class="btn btn-dark" id="tabSignIn" onclick="switchAuthTab('signin')">Sign In</button>
+      <button type="button" class="btn btn-soft" id="tabSignUp" onclick="switchAuthTab('signup')">Sign Up</button>
+    </div>
+
+    <form id="authForm" class="col" onsubmit="handleAuthSubmit(event)">
+      <div id="nameFieldWrap" class="col" style="display: none;">
+        <label for="authName">Full Name</label>
+        <input id="authName" type="text" placeholder="Apna naam likhein" />
+      </div>
+
+      <div class="col">
+        <label for="authEmail">Email ya Phone</label>
+        <input id="authEmail" type="text" placeholder="email@example.com ya mobile" required />
+      </div>
+
+      <div class="col">
+        <label for="authPassword">Password</label>
+        <input id="authPassword" type="password" placeholder="Password likhein" required />
+      </div>
+
+      <button type="submit" class="btn btn-brand" id="authSubmitBtn">Sign In</button>
+      <div id="authMsg" class="msg"></div>
+    </form>
+    <div class="col" style="margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px;">
+  <button type="button" class="btn btn-dark" onclick="loginWithGoogle()">Continue with Google</button>
+</div>
+<div class="col" style="margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px;">
+  <label for="otpPhone">Mobile Number (+91 ke saath)</label>
+  <div class="row">
+    <input id="otpPhone" type="tel" placeholder="+919876543210" />
+    <button type="button" class="btn btn-soft" onclick="sendMobileOtp()">Send OTP</button>
+  </div>
+  <div id="recaptcha-container" style="margin-top: 6px;"></div>
+  <div class="row" style="margin-top: 6px;">
+    <input id="otpCode" type="text" placeholder="6-digit OTP" />
+    <button type="button" class="btn btn-brand" onclick="verifyMobileOtp()">Verify OTP</button>
+  </div>
+</div>
+  </div>
+</div>
+<script>
+  const authFirebaseConfig = {
+    apiKey: "AIzaSyBSIQY-FBI9A858R6ANHIr4q_nF_g-37_u2U5o",
+    authDomain: "ordertho-platform.firebaseapp.com",
+    projectId: "ordertho-platform",
+    storageBucket: "ordertho-platform.firebasestorage.app",
+    messagingSenderId: "418362664910",
+    appId: "1:418362664910:web:24f37d2d85fd25a48cc6d9f",
+    measurementId: "G-VW7YJE884K"
+  };
+
+  if (!firebase.apps.length) {
+    firebase.initializeApp(authFirebaseConfig);
+  }
+  const auth = firebase.auth();
+
+  let authMode = 'signin';
+  let confirmationResultRef = null;
+  let recaptchaVerifierRef = null;
+
+  function setAuthMsg(text, isError = false) {
+    const msg = document.getElementById('authMsg');
+    msg.style.color = isError ? '#dc2626' : 'var(--green)';
+    msg.textContent = text;
+  }
+
+  function switchAuthTab(mode) {
+    authMode = mode;
+    const isSignUp = mode === 'signup';
+    document.getElementById('nameFieldWrap').style.display = isSignUp ? 'flex' : 'none';
+    document.getElementById('authSubmitBtn').textContent = isSignUp ? 'Create Account' : 'Sign In';
+    document.getElementById('tabSignIn').className = isSignUp ? 'btn btn-soft' : 'btn btn-dark';
+    document.getElementById('tabSignUp').className = isSignUp ? 'btn btn-dark' : 'btn btn-soft';
+    setAuthMsg('');
+  }
+
+  async function handleAuthSubmit(e) {
+    e.preventDefault();
+    const name = document.getElementById('authName').value.trim();
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPassword').value;
+
+    try {
+      if (authMode === 'signup') {
+        const cred = await auth.createUserWithEmailAndPassword(email, password);
+        if (name) await cred.user.updateProfile({ displayName: name });
+        setAuthMsg('Account ban gaya aur aap login hain!');
+      } else {
+        await auth.signInWithEmailAndPassword(email, password);
+        setAuthMsg('Sign In safal raha!');
+      }
+    } catch (err) {
+      setAuthMsg(err.message, true);
+    }
+  }
+
+  async function loginWithGoogle() {
+    try {
+      const provider = new firebase.auth.GoogleAuthProvider();
+      await auth.signInWithPopup(provider);
+      setAuthMsg('Google se login safal raha!');
+    } catch (err) {
+      setAuthMsg(err.message, true);
+    }
+  }
+
+  async function sendMobileOtp() {
+    const phone = document.getElementById('otpPhone').value.trim();
+    if (!phone.startsWith('+')) {
+      setAuthMsg('Country code ke saath number likhein, jaise +919876543210', true);
+      return;
+    }
+    try {
+      if (!recaptchaVerifierRef) {
+        recaptchaVerifierRef = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
+          size: 'normal'
+        });
+      }
+      confirmationResultRef = await auth.signInWithPhoneNumber(phone, recaptchaVerifierRef);
+      setAuthMsg('OTP bhej diya gaya hai.');
+    } catch (err) {
+      setAuthMsg(err.message, true);
+    }
+  }
+
+  async function verifyMobileOtp() {
+    const code = document.getElementById('otpCode').value.trim();
+    if (!confirmationResultRef || !code) {
+      setAuthMsg('Pehle OTP bhejein aur code daalein.', true);
+      return;
+    }
+    try {
+      await confirmationResultRef.confirm(code);
+      setAuthMsg('Mobile OTP verify ho gaya!');
+    } catch (err) {
+      setAuthMsg(err.message, true);
+    }
+  }
+
+  auth.onAuthStateChanged((user) => {
+    const authSection = document.getElementById('authSection');
+    const mainApp = document.querySelector('main.wrap');
+    if (user) {
+      if (authSection) authSection.style.display = 'none';
+      if (mainApp) mainApp.style.display = 'block';
+    } else {
+      if (authSection) authSection.style.display = 'block';
+      if (mainApp) mainApp.style.display = 'none';
+    }
+  });
+</script>
+  
   <header class="topbar">
     <div>
       <div style="font-weight:800;font-size:16px;">ORDERTHO • Customer SuperApp</div>
