@@ -189,7 +189,7 @@
 </div>
 <script>
   const authFirebaseConfig = {
-    apiKey: "AIzaSyBSIQY-FBI9A858R6ANHIr4q_nF_g-37_u2U5o",
+      apiKey: "AIzaSyB5IQY-FBI9A858R6ANHIr4qQ6a3RGBvXU",
     authDomain: "ordertho-platform.firebaseapp.com",
     projectId: "ordertho-platform",
     storageBucket: "ordertho-platform.firebasestorage.app",
@@ -285,19 +285,81 @@
       setAuthMsg(err.message, true);
     }
   }
+function openAuthChoiceModal() {
+  const modal = document.getElementById('authChoiceModal');
+  const slot = document.getElementById('authModalSlot');
+  const authSec = document.getElementById('authSection');
+  if (authSec && slot && authSec.parentElement !== slot) {
+    slot.appendChild(authSec);
+  }
+  if (authSec) authSec.style.display = 'block';
+  if (modal) modal.style.display = 'flex';
+}
 
+function closeAuthChoiceModal() {
+  const modal = document.getElementById('authChoiceModal');
+  if (modal) modal.style.display = 'none';
+}
+
+function selectCustomerType(mode) {
+  if (typeof switchAuthTab === 'function') {
+    switchAuthTab(mode);
+  }
+  const isSignUp = mode === 'signup';
+  const newBtn = document.getElementById('choiceNewUser');
+  const oldBtn = document.getElementById('choiceExistingUser');
+  if (newBtn) newBtn.className = isSignUp ? 'btn btn-brand' : 'btn btn-soft';
+  if (oldBtn) oldBtn.className = !isSignUp ? 'btn btn-brand' : 'btn btn-soft';
+  }
+  
   auth.onAuthStateChanged((user) => {
     const authSection = document.getElementById('authSection');
     const mainApp = document.querySelector('main.wrap');
     if (user) {
       if (authSection) authSection.style.display = 'none';
       if (mainApp) mainApp.style.display = 'block';
+      const lockScreen = document.getElementById('lockGateScreen');
+const authModal = document.getElementById('authChoiceModal');
+if (lockScreen) lockScreen.style.display = 'none';
+if (authModal) authModal.style.display = 'none';
+      
     } else {
       if (authSection) authSection.style.display = 'block';
       if (mainApp) mainApp.style.display = 'none';
     }
   });
 </script>
+  <!-- FULLSCREEN LOCK SCREEN GATE -->
+<div id="lockGateScreen" style="position: fixed; inset: 0; z-index: 9999; background: #040b1d url('/lock-bg.png') center/cover no-repeat; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px;">
+  <button type="button" id="unlockTriggerBtn" onclick="openAuthChoiceModal()" aria-label="Unlock to Sign In or Sign Up"
+    style="margin-top: 24px; width: 130px; height: 130px; border-radius: 50%; background: rgba(0, 212, 255, 0.14); border: 2px solid rgba(110, 236, 255, 0.85); box-shadow: 0 0 28px rgba(0, 200, 255, 0.65); color: #ffffff; font-weight: 700; font-size: 15px; letter-spacing: 1px; cursor: pointer; backdrop-filter: blur(3px);">
+    TAP LOCK
+  </button>
+  <div style="margin-top: 14px; padding: 6px 14px; border-radius: 999px; background: rgba(4, 15, 38, 0.78); color: #d8f6ff; font-size: 13px; border: 1px solid rgba(110,236,255,0.35);">
+    Lock par tap karein • Sign Up ya Sign In chunein
+  </div>
+</div>
+
+<!-- NEW USER / ALREADY CUSTOMER CHOICE MODAL -->
+<div id="authChoiceModal" style="display: none; position: fixed; inset: 0; z-index: 10000; background: rgba(2, 8, 23, 0.82); backdrop-filter: blur(6px); align-items: center; justify-content: center; padding: 16px; overflow-y: auto;">
+  <div style="width: 100%; max-width: 420px; background: #ffffff; border-radius: 18px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.45); position: relative;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+      <strong style="font-size: 16px; color: #0f172a;">ORDERTHO Account</strong>
+      <button type="button" onclick="closeAuthChoiceModal()" style="border: none; background: #f1f5f9; color: #0f172a; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-weight: 600;">Lock</button>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;">
+      <button type="button" id="choiceNewUser" onclick="selectCustomerType('signup')" class="btn btn-brand" style="padding: 10px; border-radius: 10px; font-weight: 700; cursor: pointer;">
+        New User (Sign Up)
+      </button>
+      <button type="button" id="choiceExistingUser" onclick="selectCustomerType('signin')" class="btn btn-soft" style="padding: 10px; border-radius: 10px; font-weight: 700; cursor: pointer;">
+        Already Customer (Sign In)
+      </button>
+    </div>
+
+    <div id="authModalSlot"></div>
+  </div>
+</div>
   
   <header class="topbar">
     <div>
@@ -351,7 +413,8 @@
     import { OrderthoCloudBridge } from "./ordertho-cloud-bridge.js";
 
     const firebaseConfig = {
-      apiKey: "AIzaSyBSIQY-FBI9A858R6ANHIr4q_mF_g-37_u2U5o",
+   apiKey: "AIzaSyB5IQY-FBI9A858R6ANHIr4qQ6a3RGBvXU",
+
       authDomain: "ordertho-platform.firebaseapp.com",
       projectId: "ordertho-platform",
       storageBucket: "ordertho-platform.firebasestorage.app",
